@@ -17,7 +17,6 @@
 </head>
 <body class="min-h-screen bg-[#EEF2EC] text-slate-800 flex flex-col justify-between">
 
-    {{-- Header Bar --}}
     <header class="bg-[#243325] px-6 sm:px-10 py-4 flex items-center justify-between text-white shadow-sm">
         <div class="flex items-center gap-3">
             <span class="text-lg font-bold tracking-wide">Pemilihan Kelas</span>
@@ -26,14 +25,13 @@
             <span class="text-xs text-emerald-200 font-medium">{{ auth()->user()->name }}</span>
             <form action="{{ route('auth.logout') }}" method="POST" class="inline">
                 @csrf
-                <button type="submit" class="text-xs font-semibold text-red-300 hover:text-red-200 transition">
+                <button type="submit" class="text-xs font-semibold text-red-300 hover:text-red-200 transition cursor-pointer">
                     Keluar
                 </button>
             </form>
         </div>
     </header>
 
-    {{-- Main Container --}}
     <main class="flex-1 flex items-center justify-center px-4 py-8 sm:py-12">
         <div class="w-full max-w-2xl bg-white rounded-2xl shadow-sm border border-slate-100 p-8 sm:p-10"
              x-data="{ selectedClass: '{{ old('class', $currentClass) }}' }">
@@ -58,28 +56,36 @@
             <form action="{{ route('student.select-class.store') }}" method="POST" class="mt-6">
                 @csrf
 
-                {{-- Hidden Input for Selected Class --}}
                 <input type="hidden" name="class" :value="selectedClass" required>
 
-                {{-- Class Button Grid (3 Rows x 5 Cols) --}}
                 <div class="space-y-2.5">
                     @foreach ($classes as $row)
                         <div class="grid grid-cols-5 gap-2 sm:gap-2.5">
                             @foreach ($row as $cls)
-                                <button type="button"
-                                        @click="selectedClass = '{{ $cls }}'"
-                                        :class="selectedClass === '{{ $cls }}'
-                                            ? 'bg-[#43634B] text-white shadow-xs'
-                                            : 'bg-[#E9EFE9] text-slate-800 hover:bg-[#dce6dc]'"
-                                        class="rounded-lg py-2 px-1 text-center text-xs sm:text-sm font-semibold transition cursor-pointer select-none">
-                                    {{ $cls }}
-                                </button>
+                                @php $isTaken = in_array($cls, $takenClasses ?? [], true); @endphp
+                                @if ($isTaken)
+                                    <button type="button"
+                                            disabled
+                                            title="Kelas {{ $cls }} sudah memiliki pengurus kelas"
+                                            class="rounded-lg py-2 px-1 text-center text-xs sm:text-sm font-medium bg-slate-100 text-slate-400 border border-dashed border-slate-300 cursor-not-allowed select-none opacity-60">
+                                        <span class="line-through">{{ $cls }}</span>
+                                        <span class="block text-[9px] font-semibold text-rose-500">Terisi</span>
+                                    </button>
+                                @else
+                                    <button type="button"
+                                            @click="selectedClass = '{{ $cls }}'"
+                                            :class="selectedClass === '{{ $cls }}'
+                                                ? 'bg-[#43634B] text-white shadow-xs'
+                                                : 'bg-[#E9EFE9] text-slate-800 hover:bg-[#dce6dc]'"
+                                            class="rounded-lg py-2 px-1 text-center text-xs sm:text-sm font-semibold transition cursor-pointer select-none">
+                                        {{ $cls }}
+                                    </button>
+                                @endif
                             @endforeach
                         </div>
                     @endforeach
                 </div>
 
-                {{-- Inputs --}}
                 <div class="mt-6 space-y-4">
                     <div>
                         <label class="block text-sm font-medium text-slate-800 mb-1.5">Nama Lengkap</label>
@@ -102,10 +108,11 @@
                     </div>
                 </div>
 
-                {{-- Submit Button --}}
                 <div class="mt-8 flex justify-end">
                     <button type="submit"
-                            class="rounded-lg bg-[#43634B] hover:bg-[#35503b] px-8 py-2.5 text-sm font-semibold text-white shadow-sm transition cursor-pointer">
+                            :disabled="!selectedClass"
+                            :class="!selectedClass ? 'opacity-50 cursor-not-allowed bg-[#43634B]' : 'bg-[#43634B] hover:bg-[#35503b] cursor-pointer'"
+                            class="rounded-lg px-8 py-2.5 text-sm font-semibold text-white shadow-sm transition">
                         Konfirmasi
                     </button>
                 </div>

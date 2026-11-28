@@ -1,179 +1,233 @@
-# SudiCan — Sistem Pengelolaan Sampah & Kas Kelas Berkelanjutan
+<p align="center">
+  <img src="public/images/Logo.png" width="130" alt="SudiCan Logo">
+</p>
+
+<h1 align="center">SudiCan — Sistem Pengelolaan Sampah &amp; Kas Kelas</h1>
 
 <p align="center">
-  <img src="public/images/Logo.png" width="120" alt="SudiCan Logo">
+  <strong>Platform bank sampah digital sekolah untuk mengonversi sampah daur ulang menjadi saldo kas kelas dan poin penghargaan lingkungan hidup.</strong>
 </p>
 
 <p align="center">
-  <strong>Solusi digital bank sampah sekolah untuk mengonversi sampah daur ulang menjadi saldo kas kelas dan poin penghargaan lingkungan hidup.</strong>
+  <img src="https://img.shields.io/badge/Laravel-13.x-FF2D20?style=for-the-badge&logo=laravel&logoColor=white" alt="Laravel 13">
+  <img src="https://img.shields.io/badge/PHP-8.3%2B-777BB4?style=for-the-badge&logo=php&logoColor=white" alt="PHP 8.3+">
+  <img src="https://img.shields.io/badge/Tailwind_CSS-4.0-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white" alt="Tailwind CSS v4">
+  <img src="https://img.shields.io/badge/MySQL-Database-4479A1?style=for-the-badge&logo=mysql&logoColor=white" alt="MySQL">
+  <img src="https://img.shields.io/badge/Pest-5.x-F28B50?style=for-the-badge" alt="Pest PHP">
+  <img src="https://img.shields.io/badge/License-MIT-10B981?style=for-the-badge" alt="MIT License">
 </p>
+
+---
+
+## Daftar Isi
+
+- [Tentang SudiCan](#-tentang-sudican)
+- [Teknologi](#-teknologi)
+- [Arsitektur](#-arsitektur)
+- [Instalasi](#-instalasi)
+- [Penggunaan](#-penggunaan)
+- [Kontribusi](#-kontribusi)
+- [Lisensi](#-lisensi)
 
 ---
 
 ## 📌 Tentang SudiCan
 
-**SudiCan** adalah platform web manajemen bank sampah di lingkungan sekolah yang menghubungkan partisipasi siswa dan pengawasan guru/administrator sekolah.
+**SudiCan** adalah aplikasi web manajemen bank sampah di lingkungan sekolah yang menghubungkan partisipasi aktif pengurus kelas dengan pengawasan guru maupun administrator sekolah.
 
-Melalui sistem ini:
-1. Siswa atau pengurus kelas mengumpulkan dan menyetorkan sampah daur ulang (botol plastik, kertas karton, kaleng logam, dll.).
-2. Petugas/guru menimbang dan memvalidasi setoran sampah di sistem.
-3. Nilai rupiah dari sampah langsung dikonversi menjadi **Saldo Kas Kelas** serta poin **Green Class** untuk memicu kompetisi positif antarkelas.
-4. Kelas dapat mengajukan penarikan dana kas secara transparan melalui sistem untuk kebutuhan kegiatan atau kebersihan kelas.
-
----
-
-## 🚀 Fitur Utama
-
-### 1. Panel Siswa / Pengurus Kelas (`/student`)
-* **Dashboard Interaktif:**
-  * Metrik ringkas: Total sampah terkumpul (kg), total kas kelas (Rp), dan peringkat keaktifan kelas.
-  * **Kalkulator Estimasi Sampah:** Menggunakan Alpine.js untuk simulasi langsung perhitungan estimasi nilai Rupiah dan poin kas kelas berdasarkan jenis sampah dan berat (kg).
-  * **Green Class Leaderboard:** Peringkat kelas teraktif berdasarkan akumulasi poin daur ulang.
-  * **Grafik Tren Setoran:** Visualisasi tren akumulasi sampah 4 minggu terakhir menggunakan Chart.js.
-* **Waste Deposit:**
-  * Rekapitulasi sampah yang telah disetor, filter per periode bulan, serta riwayat penyetoran lengkap beserta nama validator.
-* **Cash Report:**
-  * Laporan arus kas kelas (pemasukan dari penukaran sampah & pengeluaran penarikan dana).
-  * Riwayat transaksi lengkap dengan rincian tanggal, sumber, nominal, dan sisa saldo.
-* **Pengajuan Penarikan Dana (`cash-withdrawal`):**
-  * Form pengajuan penarikan dana kas kelas (nominal, tujuan penggunaan, tanggal dibutuhkan, dan keterangan).
-  * Panduan syarat & ketentuan penarikan kas kelas.
+Alur kerja utama sistem:
+1. **Registrasi & Pemilihan Kelas:** Siswa mendaftar, masuk ke sistem, dan memilih kelas yang dikelolanya satu kali (kelas yang sudah memiliki pengurus otomatis terkunci).
+2. **Penyetoran Sampah:** Pengurus kelas mengumpulkan sampah daur ulang dan menyetorkannya ke bank sampah sekolah.
+3. **Validasi Guru/Admin:** Guru menimbang dan mencatat transaksi setoran sampah berdasarkan jenis dan harga satuan.
+4. **Konversi Saldo & Poin:** Nilai sampah otomatis masuk sebagai **Saldo Kas Kelas** sekaligus menambah **Poin Kelas** untuk klasemen *Green Class* dan penukaran hadiah di *Green Rewards*.
+5. **Pengajuan & Persetujuan Kas:** Pengurus kelas dapat mengajukan penarikan kas secara transparan, dan guru memvalidasi (*Approve* / *Reject*) pengajuan tersebut.
 
 ---
 
-### 2. Panel Guru & Admin Pengelola (`/teachers`)
-* **Dashboard Monitoring Sekolah:**
-  * Ringkasan total sampah terkumpul sekolah, perputaran kas sekolah, jumlah kelas aktif, dan notifikasi pengajuan penarikan yang menunggu validasi.
-  * Grafik tren bulanan perputaran sampah sekolah.
-  * Daftar kelas teratas (*Top Classes*) dan log aktivitas transaksi terbaru.
-* **Waste Deposit (Input Transaksi):**
-  * Pencatatan timbangan sampah yang disetor oleh masing-masing kelas.
-  * Kalkulasi otomatis preview nominal Rupiah dan poin secara langsung.
-* **Cash Report (Validasi Penarikan):**
-  * Daftar antrean pengajuan penarikan kas kelas yang berstatus *Pending*.
-  * Tombol aksi persetujuan (*Approve*) atau penolakan (*Reject*) penarikan kas kelas.
-* **Modul Master Data / CRUD Admin (`teachers/admin`):**
-  * **CRUD Kelas:** Tambah kelas baru (`create`), edit data kelas (`edit`), detail informasi kelas & riwayatnya (`show`), serta hapus kelas (`destroy`).
-  * **CRUD Manajemen Harga Sampah (`waste-prices`):** Pengaturan daftar jenis sampah, satuan unit (kg/liter), dan harga dasar per satuan.
-  * **Manajemen Akun (`accounts`):** Pengelolaan akun pengguna dan hak akses sistem.
+## 🛠️ Teknologi
+
+| Lapisan | Teknologi | Keterangan |
+|---|---|---|
+| **Backend** | [Laravel 13](https://laravel.com/) (`^13.17`) | Framework PHP utama dengan pola MVC, Eloquent ORM, dan Middleware |
+| **Bahasa** | PHP `^8.3` | Mendukung type hints ketat, enum/casting modern, dan PHP 8.5 |
+| **Frontend & UI** | Blade, [Tailwind CSS v4](https://tailwindcss.com/), Alpine.js, Chart.js | Antarmuka responsif bertema *forest green*, interaksi dinamis, dan grafik tren |
+| **Asset Bundler** | [Vite](https://vite.dev/) (`^8.0`) & `laravel-vite-plugin` | Kompilasi aset CSS/JS modern dan cepat |
+| **Database** | MySQL / MariaDB (atau SQLite untuk pengujian) | Penyimpanan data relasional transaksi, kelas, siswa, dan pengguna |
+| **Testing & QA** | [Pest PHP](https://pestphp.com/) (`^5.1`) & [Laravel Pint](https://laravel.com/docs/pint) | Pengujian otomatis fitur/alur pengguna serta pemformatan kode standar Laravel |
 
 ---
 
-### 3. Autentikasi & Navigasi (`/auth`)
-* **Halaman Register:** Pendaftaran akun dengan antarmuka bertema *forest green* dan ilustrasi maskot SudiCan.
-* **Halaman Login:** Masuk menggunakan nama pengguna/email dan kata sandi.
-* **Log Out Terintegrasi:** Tombol logout di sidebar langsung mengarahkan pengguna kembali ke alur autentikasi.
+## 🏛️ Arsitektur
+
+SudiCan dibangun menggunakan arsitektur **MVC (Model–View–Controller)** bawaan Laravel dengan pemisahan hak akses (*Role-Based Access Control*) antara **Siswa/Pengurus Kelas** dan **Guru/Admin**.
+
+### Alur & Relasi Data
+
+```mermaid
+flowchart LR
+    U[User] -->|role: student| S[Student]
+    U -->|role: teacher / admin| T[Teacher]
+    S -->|mengelola 1 kelas| C[Classroom]
+    C -->|menerima| WD[WasteDeposit]
+    WP[WastePrice] -->|acuan harga| WD
+    C -->|mengajukan| CW[CashWithdrawal]
+    U -->|validasi| WD
+    U -->|approve / reject| CW
+```
+
+### Struktur Direktori Utama
+
+```text
+SudiCan/
+├── app/
+│   ├── Http/
+│   │   ├── Controllers/
+│   │   │   ├── AuthController.php        # Autentikasi login, register, logout
+│   │   │   ├── StudentController.php     # Pemilihan kelas, dashboard, kas, rewards
+│   │   │   └── TeacherController.php     # Monitoring, setoran, validasi kas, CRUD admin
+│   │   └── Middleware/
+│   │       └── EnsureTeacher.php         # Proteksi rute khusus role teacher/admin
+│   └── Models/
+│       ├── Classroom.php                 # Data kelas, poin, dan relasi transaksi
+│       ├── Student.php                   # Profil pengurus kelas & NIS
+│       ├── Teacher.php                   # Profil guru / administrator
+│       ├── User.php                      # Akun autentikasi & status pemilihan kelas
+│       ├── WasteDeposit.php              # Transaksi setoran sampah kelas
+│       ├── WastePrice.php                # Master harga dan jenis sampah
+│       └── CashWithdrawal.php            # Pengajuan dan status penarikan kas
+├── database/
+│   ├── migrations/                       # Skema tabel & relasi foreign key
+│   └── seeders/                          # Data awal kelas, akun, dan harga sampah
+├── resources/
+│   └── views/
+│       ├── auth/                         # Halaman login & register
+│       ├── layouts/                      # Layout student & app-admin beserta sidebar
+│       ├── student/                      # Tampilan panel siswa & pemilihan kelas
+│       └── teachers/                     # Tampilan panel guru, CRUD, & manajemen akun
+├── routes/
+│   └── web.php                           # Definisi rute web student, teacher, dan auth
+└── tests/
+    └── Feature/                          # Pengujian fitur end-to-end menggunakan Pest
+```
 
 ---
 
-## 🛠️ Teknologi yang Digunakan
+## 💻 Instalasi
 
-* **Backend Framework:** [Laravel 12](https://laravel.com/) (PHP >= 8.2 / PHP 8.5)
-* **Template Engine:** Blade Templating
-* **Styling & UI:** [Tailwind CSS](https://tailwindcss.com/)
-* **Database:** MySQL 
-* **Development Server:** Laragon / PHP Built-in Server
+### Persyaratan Sistem
+- **PHP** >= 8.3 (ekstensi `bcmath`, `ctype`, `fileinfo`, `json`, `mbstring`, `openssl`, `pdo`, `tokenizer`, `xml`)
+- **Composer**
+- **Node.js** & **NPM** (untuk kompilasi aset Vite & Tailwind CSS)
+- **MySQL / MariaDB** (misalnya melalui Laragon atau XAMPP)
+
+### Langkah Pemasangan
+
+1. **Clone repositori**
+   ```bash
+   git clone <url-repositori-anda> SudiCan
+   cd SudiCan
+   ```
+
+2. **Instal dependensi PHP dan JavaScript**
+   ```bash
+   composer install
+   npm install
+   ```
+
+3. **Konfigurasi file `.env`**
+   Salin file contoh environment lalu sesuaikan koneksi database Anda:
+   ```bash
+   cp .env.example .env
+   ```
+   *(Di Windows PowerShell gunakan `copy .env.example .env`)*
+
+   Ubah bagian database pada `.env`:
+   ```env
+   DB_CONNECTION=mysql
+   DB_HOST=127.0.0.1
+   DB_PORT=3306
+   DB_DATABASE=sudican
+   DB_USERNAME=root
+   DB_PASSWORD=
+   ```
+
+4. **Generate Application Key**
+   ```bash
+   php artisan key:generate
+   ```
+
+5. **Migrasi & Seeding Database**
+   Pastikan database `sudican` sudah dibuat di MySQL, lalu jalankan:
+   ```bash
+   php artisan migrate --seed
+   ```
+
+6. **Build aset frontend & jalankan server**
+   ```bash
+   npm run build
+   php artisan serve
+   ```
+   Atau gunakan perintah development serentak (server + queue + vite):
+   ```bash
+   composer run dev
+   ```
+   Aplikasi dapat diakses melalui `http://localhost:8000` (atau `http://sudican.test` jika memakai Laragon).
 
 ---
 
-## 📋 Persyaratan Sistem
+## 🚀 Penggunaan
 
-Sebelum menjalankan aplikasi, pastikan komputer Anda telah terpasang:
-* **PHP** versi 8.2 atau yang lebih baru (ekstensi `bcmath`, `ctype`, `fileinfo`, `json`, `mbstring`, `openssl`, `pdo`, `tokenizer`, `xml` aktif).
-* **Composer** (Dependency manager untuk PHP).
-* **MySQL** / MariaDB (atau Laragon / XAMPP).
-* **Git** (opsional).
+### Kredensial Akun Bawaan (Seeder)
 
----
+| Peran | Email / Username | Password |
+|---|---|---|
+| **Admin / Guru** | `admin@sudican.test` / `Admin SudiCan` | `password` |
+| **Siswa** | `siswa@sudican.test` / `Pengurus Kelas` | `password` |
 
-## 💻 Panduan Instalasi & Menjalankan Aplikasi
+> **Catatan:** Pada form login, kolom username dapat diisi menggunakan **Email** ataupun **Nama**.
 
-Ikuti langkah-langkah berikut untuk menjalankan SudiCan di komputer lokal Anda:
+### 1. Alur Pengguna Siswa / Pengurus Kelas
+- **Pemilihan Kelas (`/student/select-class`):** Setelah login pertama kali, siswa memilih kelas yang akan dikelola beserta Nama Lengkap dan NIS. Halaman ini hanya dapat diakses satu kali; kelas yang sudah dipilih pengurus lain akan terkunci dengan label **Terisi**.
+- **Dashboard (`/student/dashboard`):** Menampilkan ringkasan total sampah, saldo kas kelas, peringkat *Green Class Leaderboard*, grafik tren 4 minggu terakhir, dan kalkulator estimasi nilai sampah.
+- **Waste Deposit (`/student/waste-deposit`):** Riwayat setoran sampah kelas dengan filter periode bulan.
+- **Cash Report (`/student/cash-report`) & Penarikan Kas (`/student/cash-withdrawal`):** Melihat arus kas kelas serta mengajukan permohonan pencairan dana kas.
+- **Green Rewards (`/student/greenrewards`):** Melihat akumulasi poin kelas dan menukarkan hadiah *EcoPass*.
 
-### 1. Salin / Buka Proyek
-Letakkan folder proyek di web server lokal Anda (misalnya di Laragon: `C:\laragon\www\SudiCan`).
+### 2. Alur Pengguna Guru / Admin
+- **Dashboard Monitoring (`/teachers`):** Ringkasan total sampah sekolah, perputaran kas, jumlah kelas aktif, grafik bulanan, serta antrean pengajuan penarikan dana.
+- **Input Setoran Sampah (`/teachers/waste-deposit`):** Memilih kelas penyetor (format Romawi X/XI/XII), jenis sampah, dan berat (kg) untuk langsung menambah saldo kas dan poin kelas yang bersangkutan.
+- **Validasi Penarikan Kas (`/teachers/cash-report`):** Menyetujui (*Approve*) atau menolak (*Reject*) pengajuan penarikan kas kelas.
+- **Manajemen Harga Sampah (`/teachers/waste-prices`):** CRUD jenis sampah, satuan unit, dan tarif per satuan.
+- **Manajemen Kelas (`/teachers/create`, `/teachers/{id}/edit`):** CRUD data kelas dan wali kelas.
+- **Manajemen Akun (`/teachers/accounts`):** Melihat data lengkap seluruh pengguna, filter berdasarkan peran/status, pencarian (nama, email, NIS, kelas), serta menghapus akun pengurus kelas jika diperlukan agar kelas tersebut dapat dipilih kembali oleh siswa lain.
 
-### 2. Pasang Dependensi Composer
-Buka terminal (PowerShell atau Git Bash) di direktori proyek, lalu jalankan:
+### Menjalankan Pengujian Otomatis
 ```bash
-composer install
+php artisan test --compact
 ```
-
-### 3. Konfigurasi Environment File
-Salin file konfigurasi environment dari `.env.example`:
-```bash
-cp .env.example .env
-```
-*(Di Windows PowerShell: `copy .env.example .env`)*
-
-Buka file `.env` dan sesuaikan koneksi database Anda:
-```env
-DB_CONNECTION=mysql
-DB_HOST=127.0.0.1
-DB_PORT=3306
-DB_DATABASE=sudican
-DB_USERNAME=root
-DB_PASSWORD=
-```
-
-### 4. Generate Application Key
-```bash
-php artisan key:generate
-```
-
-### 5. Jalankan Migrasi Database
-Pastikan database dengan nama `sudican` sudah dibuat di MySQL, lalu jalankan:
-```bash
-php artisan migrate
-```
-
-### 6. Jalankan Server Lokal
-
-**Jika menggunakan Laragon:**
-* Cukup klik tombol **Start All** pada aplikasi Laragon.
-* Akses melalui browser pada alamat: [http://sudican.test](http://sudican.test)
-
-**Jika menggunakan `php artisan serve`:**
-```bash
-php artisan serve
-```
-* Akses melalui browser pada alamat: [http://localhost:8000](http://localhost:8000)
 
 ---
 
-## 🗺️ Peta Rute & Halaman (Daftar URL)
+## 🤝 Kontribusi
 
-### 🔐 Autentikasi
-| Rute | Metode | Nama Rute | Keterangan |
-|---|---|---|---|
-| `/auth/register` | GET | `auth.register` | Halaman pendaftaran pengguna |
-| `/auth/login` | GET | `auth.login` | Halaman login pengguna |
-| `/auth/logout` | POST | `auth.logout` | Proses logout |
+Kontribusi sangat terbuka untuk pengembangan SudiCan lebih lanjut. Ikuti langkah berikut sebelum mengirimkan perubahan:
 
-### 🎓 Panel Siswa
-| Rute | Metode | Nama Rute | Keterangan |
-|---|---|---|---|
-| `/student/dashboard` | GET | `student.dashboard` | Dashboard siswa & kalkulator estimasi |
-| `/student/waste-deposit` | GET | `student.deposit` | Riwayat setoran sampah siswa |
-| `/student/cash-report` | GET | `student.cash-report` | Laporan kas kelas |
-| `/student/cash-withdrawal` | GET | `student.cash-withdrawal` | Form permohonan penarikan kas |
-
-### 👨‍🏫 Panel Guru & Admin
-| Rute | Metode | Nama Rute | Keterangan |
-|---|---|---|---|
-| `/teachers` | GET | `teachers.index` | Dashboard utama pengelola |
-| `/teachers/waste-deposit` | GET / POST | `teachers.waste-deposit` | Input transaksi timbangan sampah |
-| `/teachers/cash-report` | GET | `teachers.cash-report` | Validasi penarikan kas kelas |
-| `/teachers/create` | GET / POST | `teachers.create` | CRUD: Tambah kelas baru |
-| `/teachers/{id}` | GET | `teachers.show` | CRUD: Detail kelas & riwayat |
-| `/teachers/{id}/edit` | GET / PUT / DEL | `teachers.edit` | CRUD: Edit / Hapus data kelas |
-| `/teachers/waste-prices` | GET | `teachers.waste-prices.index` | CRUD: Tabel harga sampah |
-| `/teachers/waste-prices/create` | GET / POST | `teachers.waste-prices.create` | CRUD: Tambah harga sampah baru |
-| `/teachers/waste-prices/{id}/edit` | GET / PUT / DEL | `teachers.waste-prices.edit` | CRUD: Edit / Hapus harga sampah |
-| `/teachers/accounts` | GET | `teachers.accounts` | Manajemen akun |
+1. **Fork** repositori ini dan buat branch fitur baru dari branch utama:
+   ```bash
+   git checkout -b fitur/nama-fitur-anda
+   ```
+2. Pastikan setiap perubahan mengikuti konvensi kode Laravel dan lolos pemeriksaan **Laravel Pint**:
+   ```bash
+   vendor/bin/pint --dirty --format agent
+   ```
+3. Tambahkan atau perbarui pengujian fitur di direktori `tests/Feature/` dan pastikan seluruh test lulus:
+   ```bash
+   php artisan test --compact
+   ```
+4. Buat *commit* yang deskriptif lalu ajukan **Pull Request** dengan penjelasan ringkas mengenai perubahan yang dibuat.
 
 ---
 
 ## 📄 Lisensi
 
-Proyek ini dikembangkan untuk kebutuhan operasional sistem pengelolaan sampah sekolah SudiCan di bawah lisensi terbuka [MIT](LICENSE).
+Proyek **SudiCan** dilisensikan di bawah lisensi terbuka [MIT License](https://opensource.org/licenses/MIT). Anda bebas menggunakan, memodifikasi, dan mendistribusikan ulang kode ini sesuai ketentuan lisensi MIT.

@@ -14,10 +14,18 @@ use Illuminate\Support\Facades\Auth;
 
 class StudentController extends Controller
 {
-    public function selectClass(): View
+    public function selectClass(): View|RedirectResponse
     {
         /** @var User $user */
         $user = Auth::user();
+
+        if ($user->canAccessTeacherArea()) {
+            return redirect()->route('teachers.index');
+        }
+
+        if ($user->has_selected_class) {
+            return redirect()->route('student.dashboard');
+        }
 
         $classes = [
             ['10 TKJ 1', '10 TKJ 2', '10 TKJ 3', '10 AKL', '10 BID'],
@@ -25,35 +33,74 @@ class StudentController extends Controller
             ['12 TKJ 1', '12 TKJ 2', '12 TKJ 3', '12 AKL', '12 BID'],
         ];
 
-        $currentName = $user->student?->class ?? ($user->classroom?->name ?? '10 TKJ 1');
-        $romanToArabic = [
-            '/^X\s+/i' => '10 ',
-            '/^XI\s+/i' => '11 ',
-            '/^XII\s+/i' => '12 ',
-        ];
-        foreach ($romanToArabic as $pattern => $rep) {
-            $currentName = preg_replace($pattern, $rep, $currentName);
+        $takenClassroomIds = User::where('role', 'student')
+            ->where('has_selected_class', true)
+            ->whereNotNull('classroom_id')
+            ->where('id', '!=', $user->id)
+            ->pluck('classroom_id')
+            ->all();
+
+        $takenClasses = [];
+        foreach ($classes as $row) {
+            foreach ($row as $cls) {
+                $classroom = Classroom::findByNameOrAlias($cls);
+                if ($classroom && in_array($classroom->id, $takenClassroomIds, true)) {
+                    $takenClasses[] = $cls;
+                }
+            }
+        }
+
+        $currentName = '';
+        if ($user->classroom_id) {
+            $currentClassroom = Classroom::find($user->classroom_id);
+            if ($currentClassroom) {
+                $currentName = $currentClassroom->name;
+                $romanToArabic = [
+                    '/^X\s+/i' => '10 ',
+                    '/^XI\s+/i' => '11 ',
+                    '/^XII\s+/i' => '12 ',
+                ];
+                foreach ($romanToArabic as $pattern => $rep) {
+                    $currentName = preg_replace($pattern, $rep, $currentName);
+                }
+            }
+        }
+
+        if (empty($currentName) || in_array($currentName, $takenClasses, true)) {
+            $currentName = '';
+            foreach ($classes as $row) {
+                foreach ($row as $cls) {
+                    if (! in_array($cls, $takenClasses, true)) {
+                        $currentName = $cls;
+                        break 2;
+                    }
+                }
+            }
         }
 
         return view('student.select-class', [
             'user' => $user,
             'classes' => $classes,
+            'takenClasses' => $takenClasses,
             'currentClass' => $currentName,
         ]);
     }
 
     public function storeClassSelection(Request $request): RedirectResponse
     {
+        /** @var User $user */
+        $user = Auth::user();
+
+        if ($user->has_selected_class) {
+            return redirect()->route('student.dashboard')->with('error', 'Anda sudah memilih kelas sebelumnya.');
+        }
+
         $validated = $request->validate([
             'class' => ['required', 'string', 'max:50'],
             'name' => ['required', 'string', 'max:100'],
             'nis' => ['required', 'string', 'max:50'],
         ]);
 
-        /** @var User $user */
-        $user = Auth::user();
-
-        // Convert Arabic numerals to Roman numerals (e.g. 12 TKJ 3 -> XII TKJ 3)
         $normalizedName = $validated['class'];
         $arabicToRoman = [
             '/^10\s+/' => 'X ',
@@ -81,12 +128,25 @@ class StudentController extends Controller
             );
         }
 
+        $isTaken = User::where('role', 'student')
+            ->where('has_selected_class', true)
+            ->where('classroom_id', $classroom->id)
+            ->where('id', '!=', $user->id)
+            ->exists();
+
+        if ($isTaken) {
+            return back()->withErrors([
+                'class' => "Kelas {$classroom->name} sudah memiliki pengurus kelas. Silakan pilih kelas lain yang masih tersedia.",
+            ])->withInput();
+        }
+
         $parts = explode(' ', $classroom->name);
         $major = count($parts) >= 2 ? $parts[1] : 'Umum';
 
         $user->update([
             'name' => $validated['name'],
             'classroom_id' => $classroom->id,
+            'has_selected_class' => true,
         ]);
 
         Student::updateOrCreate(
@@ -104,6 +164,17 @@ class StudentController extends Controller
         return redirect()->route('student.dashboard')->with('success', "Kelas berhasil dipilih! Anda terdaftar sebagai pengurus {$classroom->name}.");
     }
 
+    protected function ensureClassSelected(): ?RedirectResponse
+    {
+        /** @var User|null $user */
+        $user = Auth::user();
+        if ($user && $user->isStudent() && ! $user->has_selected_class) {
+            return redirect()->route('student.select-class');
+        }
+
+        return null;
+    }
+
     protected function resolveClassroom(): ?Classroom
     {
         $user = Auth::user();
@@ -117,8 +188,11 @@ class StudentController extends Controller
         return Classroom::first();
     }
 
-    public function dashboard(): View
+    public function dashboard(): View|RedirectResponse
     {
+        if ($redirect = $this->ensureClassSelected()) {
+            return $redirect;
+        }
         $classroom = $this->resolveClassroom();
 
         $totalWaste = $classroom ? $classroom->totalWaste() : 0;
@@ -175,8 +249,12 @@ class StudentController extends Controller
         ]);
     }
 
-    public function cashReport(): View
+    public function cashReport(): View|RedirectResponse
     {
+        if ($redirect = $this->ensureClassSelected()) {
+            return $redirect;
+        }
+
         $classroom = $this->resolveClassroom();
 
         $totalIncome = $classroom ? $classroom->totalIncome() : 0;
@@ -252,8 +330,12 @@ class StudentController extends Controller
         ]);
     }
 
-    public function wasteDeposit(): View
+    public function wasteDeposit(): View|RedirectResponse
     {
+        if ($redirect = $this->ensureClassSelected()) {
+            return $redirect;
+        }
+
         $classroom = $this->resolveClassroom();
 
         $totalWaste = $classroom ? $classroom->totalWaste() : 0;
@@ -293,8 +375,12 @@ class StudentController extends Controller
         ]);
     }
 
-    public function greenRewards(): View
+    public function greenRewards(): View|RedirectResponse
     {
+        if ($redirect = $this->ensureClassSelected()) {
+            return $redirect;
+        }
+
         $classroom = $this->resolveClassroom();
         $points = $classroom ? (int) $classroom->points : 0;
         $rank = $classroom
@@ -308,8 +394,12 @@ class StudentController extends Controller
         ]);
     }
 
-    public function cashWithdrawal(): View
+    public function cashWithdrawal(): View|RedirectResponse
     {
+        if ($redirect = $this->ensureClassSelected()) {
+            return $redirect;
+        }
+
         $classroom = $this->resolveClassroom();
         $availableBalance = $classroom ? $classroom->availableBalance() : 0;
 
