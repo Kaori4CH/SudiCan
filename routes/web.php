@@ -13,6 +13,10 @@ Route::get('/', function () {
             return redirect()->route('teachers.index');
         }
 
+        if (! $user->has_selected_class) {
+            return redirect()->route('student.select-class');
+        }
+
         return redirect()->route('student.dashboard');
     }
 
@@ -21,6 +25,15 @@ Route::get('/', function () {
 
 Route::get('/student', function () {
     if (Auth::check()) {
+        $user = Auth::user();
+        if ($user->canAccessTeacherArea()) {
+            return redirect()->route('teachers.index');
+        }
+
+        if (! $user->has_selected_class) {
+            return redirect()->route('student.select-class');
+        }
+
         return redirect()->route('student.dashboard');
     }
 
@@ -56,6 +69,7 @@ Route::name('teachers.')->prefix('teachers')->middleware(['teacher'])->group(fun
     Route::put('/waste-prices/{id}', [TeacherController::class, 'wastePricesUpdate'])->name('waste-prices.update')->whereNumber('id');
     Route::delete('/waste-prices/{id}', [TeacherController::class, 'wastePricesDestroy'])->name('waste-prices.destroy')->whereNumber('id');
     Route::get('/accounts', [TeacherController::class, 'accounts'])->name('accounts');
+    Route::delete('/accounts/{id}', [TeacherController::class, 'destroyAccount'])->name('accounts.destroy')->whereNumber('id');
     Route::get('/create', [TeacherController::class, 'create'])->name('create');
     Route::post('/', [TeacherController::class, 'store'])->name('store');
     Route::get('/{id}', [TeacherController::class, 'show'])->name('show')->whereNumber('id');

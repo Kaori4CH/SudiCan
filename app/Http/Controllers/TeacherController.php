@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\CashWithdrawal;
 use App\Models\Classroom;
+use App\Models\Student;
+use App\Models\User;
 use App\Models\WasteDeposit;
 use App\Models\WastePrice;
 use Illuminate\Contracts\View\View;
@@ -468,10 +470,78 @@ class TeacherController extends Controller
         return redirect()->route('teachers.waste-prices.index')->with('success', 'Jenis sampah berhasil dihapus.');
     }
 
-    public function accounts(): View
+    public function accounts(Request $request): View
     {
+        $search = $request->query('search');
+        $roleFilter = $request->query('role');
+
+        $query = User::with(['classroom', 'student', 'teacher'])->latest();
+
+        if ($search) {
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                    ->orWhere('email', 'like', "%{$search}%")
+                    ->orWhereHas('student', function ($sq) use ($search) {
+                        $sq->where('nis', 'like', "%{$search}%")
+                            ->orWhere('class', 'like', "%{$search}%");
+                    })
+                    ->orWhereHas('classroom', function ($cq) use ($search) {
+                        $cq->where('name', 'like', "%{$search}%");
+                    });
+            });
+        }
+
+        if ($roleFilter === 'pengurus') {
+            $query->where('role', 'student')->where('has_selected_class', true);
+        } elseif ($roleFilter === 'unassigned') {
+            $query->where('role', 'student')->where('has_selected_class', false);
+        } elseif ($roleFilter === 'student') {
+            $query->where('role', 'student');
+        } elseif ($roleFilter === 'teacher') {
+            $query->whereIn('role', ['teacher', 'admin']);
+        }
+
+        $users = $query->paginate(15)->withQueryString();
+
+        $stats = [
+            'total_users' => User::count(),
+            'total_teachers' => User::whereIn('role', ['teacher', 'admin'])->count(),
+            'total_class_managers' => User::where('role', 'student')->where('has_selected_class', true)->count(),
+            'total_unassigned_students' => User::where('role', 'student')->where('has_selected_class', false)->count(),
+        ];
+
         return view('teachers.admin.accounts', [
             'title' => 'SudiCan - Manajemen Akun',
+            'users' => $users,
+            'stats' => $stats,
+            'currentSearch' => $search,
+            'currentRole' => $roleFilter,
         ]);
+    }
+
+    public function destroyAccount(string $id): RedirectResponse
+    {
+        /** @var User|null $currentUser */
+        $currentUser = Auth::user();
+
+        $user = User::findOrFail($id);
+
+        if ($currentUser && $user->id === $currentUser->id) {
+            return redirect()->route('teachers.accounts')->with('error', 'Anda tidak dapat menghapus akun Anda sendiri.');
+        }
+
+        if (! $user->isStudent()) {
+            return redirect()->route('teachers.accounts')->with('error', 'Hanya akun pengurus kelas atau siswa yang dapat dihapus dari halaman ini.');
+        }
+
+        $userName = $user->name;
+        $className = $user->classroom?->name ?? $user->student?->class;
+
+        Student::where('user_id', $user->id)->delete();
+        $user->delete();
+
+        $label = $className ? " ({$className})" : '';
+
+        return redirect()->route('teachers.accounts')->with('success', "Data pengurus kelas {$userName}{$label} berhasil dihapus. Kelas tersebut kini dapat dipilih kembali oleh siswa lain.");
     }
 }

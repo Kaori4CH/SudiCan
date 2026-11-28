@@ -21,6 +21,7 @@ test('student pages render successfully with live database data', function () {
         'password' => bcrypt('password'),
         'role' => 'student',
         'classroom_id' => $classroom->id,
+        'has_selected_class' => true,
     ]);
 
     $this->actingAs($user)
@@ -179,6 +180,21 @@ test('teacher login redirects directly to teacher dashboard and student login to
         'username' => 'siswa@sudican.test',
         'password' => 'password123',
     ])->assertRedirect(route('student.select-class'));
+
+    $this->post(route('auth.logout'));
+
+    $studentConfirmed = User::create([
+        'name' => 'Siswa Confirmed',
+        'email' => 'confirmed@sudican.test',
+        'password' => bcrypt('password123'),
+        'role' => 'student',
+        'has_selected_class' => true,
+    ]);
+
+    $this->post(route('auth.authenticate'), [
+        'username' => 'confirmed@sudican.test',
+        'password' => 'password123',
+    ])->assertRedirect(route('student.dashboard'));
 });
 
 test('student cannot access teacher area and is redirected to student dashboard', function () {
@@ -217,11 +233,26 @@ test('authenticated student accessing root is redirected to student dashboard', 
         'email' => 'roottest@sudican.test',
         'password' => bcrypt('password123'),
         'role' => 'student',
+        'has_selected_class' => true,
     ]);
 
     $this->actingAs($user)
         ->get('/')
         ->assertRedirect(route('student.dashboard'));
+});
+
+test('authenticated student who has not selected class is redirected to select class page', function () {
+    $user = User::create([
+        'name' => 'Unselected Siswa',
+        'email' => 'unselected@sudican.test',
+        'password' => bcrypt('password123'),
+        'role' => 'student',
+        'has_selected_class' => false,
+    ]);
+
+    $this->actingAs($user)
+        ->get('/')
+        ->assertRedirect(route('student.select-class'));
 });
 
 test('user login automatically registers user in students table', function () {
@@ -316,7 +347,6 @@ test('teacher cannot approve withdrawal when classroom balance is insufficient o
         'status' => 'pending',
     ]);
 
-    // Available balance is 0, so approval should fail with error
     $this->actingAs($teacher)
         ->put(route('teachers.cash-report.approve', $withdrawal->id))
         ->assertRedirect(route('teachers.cash-report'))
@@ -324,7 +354,6 @@ test('teacher cannot approve withdrawal when classroom balance is insufficient o
 
     expect($withdrawal->fresh()->status)->toBe('pending');
 
-    // Deposit enough money
     WasteDeposit::create([
         'classroom_id' => $classroom->id,
         'waste_type' => 'Botol Plastik',
@@ -334,7 +363,6 @@ test('teacher cannot approve withdrawal when classroom balance is insufficient o
         'deposit_date' => now(),
     ]);
 
-    // Now approval succeeds
     $this->actingAs($teacher)
         ->put(route('teachers.cash-report.approve', $withdrawal->id))
         ->assertRedirect(route('teachers.cash-report'))
@@ -342,7 +370,6 @@ test('teacher cannot approve withdrawal when classroom balance is insufficient o
 
     expect($withdrawal->fresh()->status)->toBe('approved');
 
-    // Trying to approve again should fail
     $this->actingAs($teacher)
         ->put(route('teachers.cash-report.approve', $withdrawal->id))
         ->assertRedirect(route('teachers.cash-report'))
@@ -380,18 +407,43 @@ test('student can choose class on selection page and data is synced to student, 
         ->assertSessionHas('success');
 
     expect($student->fresh()->classroom_id)->toBe($classroom->id);
+    expect($student->fresh()->has_selected_class)->toBeTrue();
     $studentRecord = Student::where('user_id', $student->id)->first();
     expect($studentRecord->nis)->toBe('654321')
         ->and($studentRecord->class)->toBe('XII TKJ 1')
         ->and($studentRecord->classroom_id)->toBe($classroom->id);
 
-    // Green rewards reflects classroom points (500 pts)
+    $this->actingAs($student)
+        ->get(route('student.select-class'))
+        ->assertRedirect(route('student.dashboard'));
+
     $this->actingAs($student)
         ->get(route('student.greenrewards'))
         ->assertOk()
         ->assertViewHas('points', 500)
         ->assertSee('500')
         ->assertSee('XII TKJ 1');
+
+    $otherStudent = User::create([
+        'name' => 'Siswa Lain',
+        'email' => 'lain@sudican.test',
+        'password' => bcrypt('password123'),
+        'role' => 'student',
+        'has_selected_class' => false,
+    ]);
+
+    $this->actingAs($otherStudent)
+        ->get(route('student.select-class'))
+        ->assertOk()
+        ->assertSee('Terisi');
+
+    $this->actingAs($otherStudent)
+        ->post(route('student.select-class.store'), [
+            'class' => '12 TKJ 1',
+            'name' => 'Siswa Lain',
+            'nis' => '999999',
+        ])
+        ->assertSessionHasErrors('class');
 });
 
 test('teacher waste deposit correctly adds points to the selected class and not to other classes', function () {
@@ -422,7 +474,6 @@ test('teacher waste deposit correctly adds points to the selected class and not 
         'price' => 3000,
     ]);
 
-    // Teacher deposits 5kg (50 pts) for class A (XII TKJ 1) using classroom_id
     $this->actingAs($teacher)
         ->post(route('teachers.waste-deposit.store'), [
             'classroom_id' => $classA->id,
@@ -435,7 +486,6 @@ test('teacher waste deposit correctly adds points to the selected class and not 
     expect($classA->fresh()->points)->toBe(50);
     expect($classB->fresh()->points)->toBe(0);
 
-    // Teacher deposits 10kg (100 pts) for class B (XII BiD) using class name
     $this->actingAs($teacher)
         ->post(route('teachers.waste-deposit.store'), [
             'class' => $classB->name,
@@ -447,4 +497,196 @@ test('teacher waste deposit correctly adds points to the selected class and not 
 
     expect($classA->fresh()->points)->toBe(50);
     expect($classB->fresh()->points)->toBe(100);
+});
+
+test('admin can view user management page with user details and statistics', function () {
+    $admin = User::create([
+        'name' => 'Admin Utama',
+        'email' => 'admin_utama@sudican.test',
+        'password' => bcrypt('password123'),
+        'role' => 'teacher',
+    ]);
+
+    $classroom = Classroom::create([
+        'name' => 'XII TKJ 2',
+        'homeroom_teacher' => 'Guru TKJ',
+        'members' => 30,
+        'points' => 100,
+    ]);
+
+    $student = User::create([
+        'name' => 'Ahmad Pengurus',
+        'email' => 'ahmad@sudican.test',
+        'password' => bcrypt('password123'),
+        'role' => 'student',
+        'classroom_id' => $classroom->id,
+        'has_selected_class' => true,
+    ]);
+
+    Student::create([
+        'user_id' => $student->id,
+        'classroom_id' => $classroom->id,
+        'nis' => '888001',
+        'name' => 'Ahmad Pengurus',
+        'gender' => 'Laki-laki',
+        'class' => 'XII TKJ 2',
+        'major' => 'TKJ',
+    ]);
+
+    $this->actingAs($admin)
+        ->get(route('teachers.accounts'))
+        ->assertOk()
+        ->assertViewHas('users')
+        ->assertViewHas('stats')
+        ->assertSee('Ahmad Pengurus')
+        ->assertSee('ahmad@sudican.test')
+        ->assertSee('XII TKJ 2')
+        ->assertSee('888001')
+        ->assertSee('Pengurus Kelas')
+        ->assertSee('Hapus');
+
+    $this->actingAs($admin)
+        ->get(route('teachers.accounts', ['search' => 'Ahmad']))
+        ->assertOk()
+        ->assertSee('Ahmad Pengurus');
+
+    $this->actingAs($admin)
+        ->get(route('teachers.accounts', ['role' => 'pengurus']))
+        ->assertOk()
+        ->assertSee('Ahmad Pengurus');
+});
+
+test('admin can delete class manager user and release the classroom for other students', function () {
+    $admin = User::create([
+        'name' => 'Admin Deleter',
+        'email' => 'admin_deleter@sudican.test',
+        'password' => bcrypt('password123'),
+        'role' => 'teacher',
+    ]);
+
+    $classroom = Classroom::create([
+        'name' => 'XII TKJ 3',
+        'homeroom_teacher' => 'Guru Tiga',
+        'members' => 32,
+        'points' => 200,
+    ]);
+
+    $student = User::create([
+        'name' => 'Budi Siswa',
+        'email' => 'budi_siswa@sudican.test',
+        'password' => bcrypt('password123'),
+        'role' => 'student',
+        'classroom_id' => $classroom->id,
+        'has_selected_class' => true,
+    ]);
+
+    $studentRecord = Student::create([
+        'user_id' => $student->id,
+        'classroom_id' => $classroom->id,
+        'nis' => '777002',
+        'name' => 'Budi Siswa',
+        'gender' => 'Laki-laki',
+        'class' => 'XII TKJ 3',
+        'major' => 'TKJ',
+    ]);
+
+    $newStudent = User::create([
+        'name' => 'Calon Pengurus Baru',
+        'email' => 'calon_baru@sudican.test',
+        'password' => bcrypt('password123'),
+        'role' => 'student',
+        'has_selected_class' => false,
+    ]);
+
+    $this->actingAs($newStudent)
+        ->get(route('student.select-class'))
+        ->assertSee('Terisi');
+
+    $this->actingAs($admin)
+        ->delete(route('teachers.accounts.destroy', $student->id))
+        ->assertRedirect(route('teachers.accounts'))
+        ->assertSessionHas('success');
+
+    expect(User::find($student->id))->toBeNull();
+    expect(Student::find($studentRecord->id))->toBeNull();
+
+    $this->actingAs($newStudent)
+        ->get(route('student.select-class'))
+        ->assertOk();
+
+    $this->actingAs($newStudent)
+        ->post(route('student.select-class.store'), [
+            'class' => '12 TKJ 3',
+            'name' => 'Calon Pengurus Baru',
+            'nis' => '999003',
+        ])
+        ->assertRedirect(route('student.dashboard'))
+        ->assertSessionHas('success');
+
+    expect($newStudent->fresh()->classroom_id)->toBe($classroom->id);
+    expect($newStudent->fresh()->has_selected_class)->toBeTrue();
+});
+
+test('admin cannot delete their own account or non-student accounts via accounts destroy', function () {
+    $admin = User::create([
+        'name' => 'Admin Self',
+        'email' => 'admin_self@sudican.test',
+        'password' => bcrypt('password123'),
+        'role' => 'teacher',
+    ]);
+
+    $otherTeacher = User::create([
+        'name' => 'Guru Lain',
+        'email' => 'guru_lain@sudican.test',
+        'password' => bcrypt('password123'),
+        'role' => 'teacher',
+    ]);
+
+    $this->actingAs($admin)
+        ->delete(route('teachers.accounts.destroy', $admin->id))
+        ->assertRedirect(route('teachers.accounts'))
+        ->assertSessionHas('error');
+
+    expect(User::find($admin->id))->not->toBeNull();
+
+    $this->actingAs($admin)
+        ->delete(route('teachers.accounts.destroy', $otherTeacher->id))
+        ->assertRedirect(route('teachers.accounts'))
+        ->assertSessionHas('error');
+
+    expect(User::find($otherTeacher->id))->not->toBeNull();
+});
+
+test('unauthenticated user and student cannot access accounts management or delete accounts', function () {
+    $student = User::create([
+        'name' => 'Siswa Intruding',
+        'email' => 'intruder@sudican.test',
+        'password' => bcrypt('password123'),
+        'role' => 'student',
+        'has_selected_class' => true,
+    ]);
+
+    $targetStudent = User::create([
+        'name' => 'Target Siswa',
+        'email' => 'target@sudican.test',
+        'password' => bcrypt('password123'),
+        'role' => 'student',
+        'has_selected_class' => true,
+    ]);
+
+    $this->get(route('teachers.accounts'))
+        ->assertRedirect(route('auth.login'));
+
+    $this->delete(route('teachers.accounts.destroy', $targetStudent->id))
+        ->assertRedirect(route('auth.login'));
+
+    $this->actingAs($student)
+        ->get(route('teachers.accounts'))
+        ->assertRedirect(route('student.dashboard'));
+
+    $this->actingAs($student)
+        ->delete(route('teachers.accounts.destroy', $targetStudent->id))
+        ->assertRedirect(route('student.dashboard'));
+
+    expect(User::find($targetStudent->id))->not->toBeNull();
 });

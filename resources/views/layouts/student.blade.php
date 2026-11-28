@@ -75,42 +75,6 @@
         </aside>
 
         <div class="flex flex-1 flex-col min-w-0">
-            <header class="flex h-16 items-center justify-between border-b border-[#E4EFE4] bg-white px-8">
-                <div class="flex items-center gap-3">
-                    <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
-                        <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
-                        Portal Siswa SudiCan
-                    </span>
-                    @auth
-                        <span class="hidden sm:inline-block text-xs text-slate-400">
-                            Kelas: <strong class="text-slate-700 font-semibold">{{ auth()->user()->student?->class ?? (auth()->user()->classroom?->name ?? 'Belum terdaftar') }}</strong>
-                        </span>
-                    @endauth
-                </div>
-                <div class="flex items-center gap-4">
-                    @if (auth()->check() && (auth()->user()->role === 'teacher' || auth()->user()->role === 'admin'))
-                        <a href="{{ route('teachers.index') }}"
-                           class="flex items-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100 hover:text-emerald-800">
-                            &larr; Panel Guru
-                        </a>
-                        <span class="text-xs text-slate-300">|</span>
-                    @endif
-                    <div class="flex items-center gap-2">
-                        <span class="text-xs font-medium text-slate-600">{{ auth()->user()->name ?? 'Siswa' }}</span>
-                    </div>
-                    <span class="text-xs text-slate-300">|</span>
-                    <form action="{{ route('auth.logout') }}" method="POST" class="inline">
-                        @csrf
-                        <button type="submit" class="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-600 transition hover:bg-red-100 hover:text-red-700">
-                            <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-                            </svg>
-                            Log Out
-                        </button>
-                    </form>
-                </div>
-            </header>
-
             @if (auth()->check() && (auth()->user()->role === 'teacher' || auth()->user()->role === 'admin'))
                 <div class="flex items-center justify-between border-b border-emerald-200 bg-emerald-50 px-8 py-2.5 text-xs text-emerald-800">
                     <span class="flex items-center gap-2 font-medium">

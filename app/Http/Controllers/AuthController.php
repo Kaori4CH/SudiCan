@@ -40,7 +40,11 @@ class AuthController extends Controller
                 return redirect()->intended(route('teachers.index'));
             }
 
-            return redirect()->route('student.select-class');
+            if (! $user->has_selected_class) {
+                return redirect()->route('student.select-class');
+            }
+
+            return redirect()->intended(route('student.dashboard'));
         }
 
         return back()->withErrors([
@@ -61,17 +65,14 @@ class AuthController extends Controller
             'password' => ['required', 'string', 'min:6'],
         ]);
 
-        $defaultClassroom = Classroom::first();
-
-        $user = User::create([
+        User::create([
             'name' => $validated['name'],
             'email' => $validated['email'],
             'password' => $validated['password'],
             'role' => 'student',
-            'classroom_id' => $defaultClassroom?->id,
+            'classroom_id' => null,
+            'has_selected_class' => false,
         ]);
-
-        $this->ensureStudentRegistered($user);
 
         return redirect()->route('auth.login')->with('success', 'Registrasi berhasil! Silakan masuk dengan akun Anda.');
     }
