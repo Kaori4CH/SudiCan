@@ -208,26 +208,6 @@ php artisan test --compact
 
 ---
 
-## 🤝 Kontribusi
-
-Kontribusi sangat terbuka untuk pengembangan SudiCan lebih lanjut. Ikuti langkah berikut sebelum mengirimkan perubahan:
-
-1. **Fork** repositori ini dan buat branch fitur baru dari branch utama:
-   ```bash
-   git checkout -b fitur/nama-fitur-anda
-   ```
-2. Pastikan setiap perubahan mengikuti konvensi kode Laravel dan lolos pemeriksaan **Laravel Pint**:
-   ```bash
-   vendor/bin/pint --dirty --format agent
-   ```
-3. Tambahkan atau perbarui pengujian fitur di direktori `tests/Feature/` dan pastikan seluruh test lulus:
-   ```bash
-   php artisan test --compact
-   ```
-4. Buat *commit* yang deskriptif lalu ajukan **Pull Request** dengan penjelasan ringkas mengenai perubahan yang dibuat.
-
----
-
 ## 📄 Lisensi
 
 Proyek **SudiCan** dilisensikan di bawah lisensi terbuka [MIT License](https://opensource.org/licenses/MIT). Anda bebas menggunakan, memodifikasi, dan mendistribusikan ulang kode ini sesuai ketentuan lisensi MIT.
